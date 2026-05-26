@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniPlatform — 5-Segment Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1a1a24;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0f0f0;
+    --muted: #888;
+    --s1: #7c5cfc; --s1l: #a98bff;
+    --s2: #00c896; --s2l: #4dffc0;
+    --s3: #ff6b6b; --s3l: #ff9f9f;
+    --s4: #f5a623; --s4l: #ffc761;
+    --s5: #00b4d8; --s5l: #48d6f5;
+    --radius: 16px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+  nav { display:flex; align-items:center; justify-content:space-between; padding:18px 40px; border-bottom:1px solid var(--border); background:rgba(10,10,15,0.95); backdrop-filter:blur(12px); position:sticky; top:0; z-index:100; }
+  .logo { font-family:'Syne',sans-serif; font-weight:800; font-size:20px; }
+  .logo span { color:var(--s1); }
+  .nav-tags { display:flex; gap:8px; }
+  .nav-tag { font-size:11px; padding:4px 10px; border-radius:20px; border:1px solid var(--border); color:var(--muted); }
+  .demo-badge { background:var(--s1); color:#fff; font-size:11px; font-weight:700; padding:6px 14px; border-radius:20px; font-family:'Syne',sans-serif; }
+
+  .hero { text-align:center; padding:80px 40px 60px; position:relative; overflow:hidden; }
+  .hero::before { content:''; position:absolute; top:-200px; left:50%; transform:translateX(-50%); width:600px; height:600px; background:radial-gradient(circle, rgba(124,92,252,0.15) 0%, transparent 70%); pointer-events:none; }
+  .hero-label { display:inline-block; font-size:11px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--s1); border:1px solid rgba(124,92,252,0.3); padding:6px 16px; border-radius:20px; margin-bottom:24px; }
+  .hero h1 { font-family:'Syne',sans-serif; font-size:clamp(36px,6vw,64px); font-weight:800; line-height:1.1; margin-bottom:20px; }
+  .hero h1 em { font-style:normal; background:linear-gradient(135deg, var(--s1), var(--s3)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .hero p { font-size:17px; color:var(--muted); max-width:520px; margin:0 auto 40px; line-height:1.7; }
+  .hero-stats { display:flex; gap:40px; justify-content:center; flex-wrap:wrap; }
+  .stat-num { font-family:'Syne',sans-serif; font-size:32px; font-weight:800; }
+  .stat-label { font-size:12px; color:var(--muted); margin-top:4px; }
+
+  .tabs-section { padding:40px; }
+  .tabs-label { font-size:11px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:20px; }
+  .tabs { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:32px; }
+  .tab { display:flex; align-items:center; gap:10px; padding:12px 20px; border-radius:12px; border:1px solid var(--border); background:var(--surface); cursor:pointer; transition:all 0.2s; font-family:'Syne',sans-serif; font-weight:600; font-size:13px; color:var(--muted); }
+  .tab:hover { border-color:rgba(255,255,255,0.15); color:var(--text); }
+  .tab.active { color:var(--text); border-color:var(--tab-color); background:rgba(255,255,255,0.04); box-shadow:0 0 20px -5px var(--tab-color); }
+  .tab-dot { width:8px; height:8px; border-radius:50%; background:var(--tab-color); }
+
+  .demo-panel { display:none; animation:fadeUp 0.35s ease; }
+  .demo-panel.active { display:flex; gap:24px; flex-wrap:wrap; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+  .phone-wrap { flex:0 0 auto; }
+  .phone { width:280px; background:var(--card); border-radius:36px; border:1.5px solid var(--border); overflow:hidden; box-shadow:0 40px 80px -20px rgba(0,0,0,0.6); }
+  .phone-bar { height:28px; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; }
+  .phone-notch { width:70px; height:10px; background:#000; border-radius:5px; }
+  .phone-screen { min-height:520px; position:relative; overflow:hidden; }
+
+  .segment-info { flex:1; min-width:280px; }
+  .seg-number { font-size:11px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--active-color, var(--s1)); margin-bottom:8px; }
+  .seg-title { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; line-height:1.2; margin-bottom:10px; }
+  .seg-desc { font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:24px; }
+
+  .feature-list { display:flex; flex-direction:column; gap:10px; margin-bottom:28px; }
+  .feature-item { display:flex; align-items:flex-start; gap:12px; padding:14px 16px; background:var(--surface); border-radius:12px; border:1px solid var(--border); cursor:pointer; transition:all 0.2s; }
+  .feature-item:hover, .feature-item.active-feature { border-color:var(--active-color, var(--s1)); background:rgba(255,255,255,0.04); }
+  .feat-icon { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; background:rgba(255,255,255,0.06); }
+  .feat-text strong { display:block; font-size:13px; font-weight:500; margin-bottom:3px; }
+  .feat-text span { font-size:12px; color:var(--muted); }
+
+  .user-types { display:flex; gap:8px; flex-wrap:wrap; }
+  .user-chip { padding:6px 12px; border-radius:20px; font-size:12px; border:1px solid var(--border); color:var(--muted); background:var(--surface); }
+
+  /* SEG 1 */
+  .s1-screen { background:linear-gradient(160deg,#1a1030 0%,#0d0d1a 100%); color:#fff; padding:16px; height:520px; overflow:hidden; }
+  .s1-topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .s1-loc { font-size:11px; color:#a98bff; }
+  .s1-loc strong { display:block; font-size:13px; color:#fff; }
+  .s1-search { background:rgba(255,255,255,0.07); border-radius:10px; padding:10px 14px; font-size:12px; color:rgba(255,255,255,0.4); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .s1-cats { display:flex; gap:8px; margin-bottom:16px; }
+  .s1-cat { padding:6px 14px; border-radius:20px; font-size:11px; cursor:pointer; transition:all 0.2s; }
+  .s1-cat.active { background:var(--s1); color:#fff; }
+  .s1-cat:not(.active) { background:rgba(255,255,255,0.06); color:rgba(255,255,255,0.5); }
+  .s1-banner { background:linear-gradient(135deg,#7c5cfc,#5c3fd4); border-radius:12px; padding:14px; margin-bottom:14px; position:relative; overflow:hidden; }
+  .s1-banner::after { content:'🚀'; position:absolute; right:10px; top:6px; font-size:28px; opacity:0.4; }
+  .s1-banner h3 { font-size:14px; font-weight:700; margin-bottom:4px; }
+  .s1-banner p { font-size:11px; opacity:0.7; }
+  .s1-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .s1-item { background:rgba(255,255,255,0.06); border-radius:10px; padding:10px; cursor:pointer; transition:all 0.2s; border:1px solid transparent; }
+  .s1-item:hover { background:rgba(124,92,252,0.2); border-color:var(--s1); }
+  .s1-item.picked { background:rgba(124,92,252,0.25); border-color:var(--s1); }
+  .s1-item-emoji { font-size:24px; margin-bottom:6px; }
+  .s1-item-name { font-size:12px; font-weight:500; }
+  .s1-item-price { font-size:11px; color:#a98bff; margin-top:2px; }
+  .s1-btn { width:100%; margin-top:12px; padding:11px; background:var(--s1); border-radius:10px; font-size:13px; font-weight:600; text-align:center; cursor:pointer; transition:all 0.2s; font-family:'Syne',sans-serif; }
+  .track-overlay { position:absolute; inset:0; background:linear-gradient(160deg,#1a1030,#0d0d1a); padding:16px; display:none; flex-direction:column; }
+  .track-overlay.show { display:flex; }
+  .track-back { font-size:11px; color:var(--s1l); margin-bottom:12px; cursor:pointer; }
+  .track-map { background:rgba(124,92,252,0.1); border:1px solid rgba(124,92,252,0.2); border-radius:12px; flex:1; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; margin-bottom:12px; }
+  .track-road { position:absolute; width:2px; height:70%; background:rgba(124,92,252,0.3); left:50%; }
+  .track-agent { position:absolute; font-size:20px; animation:trackMove 3s ease-in-out infinite; }
+  @keyframes trackMove { 0%,100%{top:60%} 50%{top:20%} }
+  .track-dest { position:absolute; bottom:15%; font-size:20px; }
+  .track-info { background:rgba(255,255,255,0.06); border-radius:10px; padding:12px; }
+  .track-status { font-size:13px; font-weight:600; color:var(--s1l); margin-bottom:4px; }
+  .track-eta { font-size:11px; color:var(--muted); }
+
+  /* SEG 2 */
+  .s2-screen { background:linear-gradient(160deg,#0d1f1a 0%,#0a0f0d 100%); color:#fff; padding:16px; height:520px; overflow:hidden; }
+  .s2-topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .s2-topbar h3 { font-size:14px; font-weight:700; }
+  .s2-badge { background:var(--s2); color:#000; font-size:10px; font-weight:700; padding:3px 8px; border-radius:10px; }
+  .s2-search { background:rgba(255,255,255,0.06); border-radius:10px; padding:9px 12px; font-size:12px; color:rgba(255,255,255,0.4); margin-bottom:14px; display:flex; gap:8px; }
+  .s2-supplier { background:rgba(255,255,255,0.05); border:1px solid rgba(0,200,150,0.15); border-radius:12px; padding:12px; margin-bottom:10px; cursor:pointer; transition:all 0.2s; }
+  .s2-supplier:hover, .s2-supplier.selected { border-color:var(--s2); background:rgba(0,200,150,0.08); }
+  .s2-sup-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .s2-sup-name { font-size:13px; font-weight:600; }
+  .s2-sup-rating { font-size:11px; color:var(--s4); }
+  .s2-sup-items { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+  .s2-tag { background:rgba(0,200,150,0.1); border:1px solid rgba(0,200,150,0.2); color:var(--s2l); font-size:10px; padding:2px 8px; border-radius:10px; }
+  .s2-price-row { display:flex; gap:10px; }
+  .s2-price-item { flex:1; background:rgba(255,255,255,0.04); border-radius:8px; padding:8px; text-align:center; }
+  .s2-price-item .qty { font-size:11px; color:var(--muted); }
+  .s2-price-item .price { font-size:13px; font-weight:700; color:var(--s2l); }
+  .s2-order-btn { width:100%; margin-top:10px; padding:10px; background:var(--s2); color:#000; border-radius:10px; font-size:12px; font-weight:700; text-align:center; cursor:pointer; transition:transform 0.15s; font-family:'Syne',sans-serif; }
+  .s2-order-btn:hover { transform:scale(1.02); }
+  .s2-invoice { display:none; background:rgba(0,200,150,0.08); border:1px solid rgba(0,200,150,0.3); border-radius:12px; padding:14px; margin-top:10px; animation:fadeUp 0.3s ease; }
+  .s2-invoice.show { display:block; }
+  .s2-inv-title { font-size:12px; font-weight:700; color:var(--s2); margin-bottom:8px; }
+  .s2-inv-row { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .s2-inv-total { display:flex; justify-content:space-between; font-size:13px; font-weight:700; color:#fff; border-top:1px solid rgba(0,200,150,0.2); padding-top:8px; margin-top:4px; }
+
+  /* SEG 3 */
+  .s3-screen { background:linear-gradient(160deg,#1f0d0d 0%,#150a0a 100%); color:#fff; padding:16px; height:520px; overflow:hidden; }
+  .s3-topbar { margin-bottom:14px; }
+  .s3-topbar h3 { font-size:14px; font-weight:700; margin-bottom:4px; }
+  .s3-topbar p { font-size:11px; color:var(--muted); }
+  .s3-cats { display:flex; gap:8px; margin-bottom:14px; }
+  .s3-cat { padding:6px 14px; border-radius:20px; font-size:11px; cursor:pointer; transition:all 0.2s; }
+  .s3-cat.active { background:var(--s3); color:#fff; }
+  .s3-cat:not(.active) { background:rgba(255,255,255,0.06); color:rgba(255,255,255,0.5); }
+  .s3-prof { display:flex; align-items:center; gap:12px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,107,107,0.15); border-radius:12px; padding:12px; margin-bottom:10px; cursor:pointer; transition:all 0.2s; }
+  .s3-prof:hover, .s3-prof.selected { border-color:var(--s3); background:rgba(255,107,107,0.08); }
+  .s3-avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--s3),#c0392b); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .s3-prof-name { font-size:13px; font-weight:600; }
+  .s3-prof-spec { font-size:11px; color:var(--muted); }
+  .s3-prof-meta { display:flex; gap:10px; margin-top:4px; }
+  .s3-meta { font-size:10px; }
+  .s3-meta.avail { color:var(--s2); }
+  .s3-meta.rating { color:var(--s4); }
+  .s3-slot-panel { display:none; background:rgba(255,107,107,0.06); border:1px solid rgba(255,107,107,0.2); border-radius:12px; padding:12px; }
+  .s3-slot-panel.show { display:block; animation:fadeUp 0.3s ease; }
+  .s3-slot-title { font-size:12px; font-weight:600; color:var(--s3); margin-bottom:8px; }
+  .s3-slots { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .s3-slot { padding:6px 12px; border-radius:8px; font-size:11px; cursor:pointer; background:rgba(255,255,255,0.06); border:1px solid transparent; transition:all 0.15s; }
+  .s3-slot:hover { border-color:var(--s3); }
+  .s3-slot.booked { background:var(--s3); border-color:var(--s3); color:#fff; }
+  .s3-confirm { width:100%; padding:10px; background:var(--s3); color:#fff; border-radius:10px; font-size:12px; font-weight:700; text-align:center; cursor:pointer; font-family:'Syne',sans-serif; transition:all 0.2s; }
+
+  /* SEG 4 */
+  .s4-screen { background:linear-gradient(160deg,#1a1408 0%,#0f0d06 100%); color:#fff; padding:16px; height:520px; overflow:hidden; }
+  .s4-topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .s4-topbar h3 { font-size:13px; font-weight:700; }
+  .s4-new-btn { background:var(--s4); color:#000; font-size:10px; font-weight:700; padding:5px 10px; border-radius:8px; cursor:pointer; font-family:'Syne',sans-serif; }
+  .s4-req { background:rgba(255,255,255,0.04); border:1px solid rgba(245,166,35,0.15); border-radius:12px; padding:12px; }
+  .s4-req-top { display:flex; justify-content:space-between; margin-bottom:6px; }
+  .s4-req-title { font-size:13px; font-weight:600; }
+  .s4-status { font-size:10px; font-weight:700; padding:3px 8px; border-radius:10px; background:rgba(245,166,35,0.2); color:var(--s4); }
+  .s4-req-info { font-size:11px; color:var(--muted); margin-bottom:8px; }
+  .s4-bids { display:flex; gap:8px; }
+  .s4-bid { flex:1; background:rgba(255,255,255,0.04); border-radius:8px; padding:8px; text-align:center; border:1px solid transparent; cursor:pointer; transition:all 0.15s; }
+  .s4-bid:hover, .s4-bid.selected { border-color:var(--s4); background:rgba(245,166,35,0.08); }
+  .s4-bid-name { font-size:10px; color:var(--muted); }
+  .s4-bid-price { font-size:12px; font-weight:700; color:var(--s4l); }
+  .s4-bid-cert { font-size:9px; color:var(--s2); margin-top:2px; }
+  .s4-select-btn { width:100%; margin-top:10px; padding:10px; background:var(--s4); color:#000; border-radius:10px; font-size:12px; font-weight:700; text-align:center; cursor:pointer; display:none; font-family:'Syne',sans-serif; transition:all 0.2s; }
+  .s4-select-btn.show { display:block; animation:fadeUp 0.3s ease; }
+  .s4-po { display:none; background:rgba(245,166,35,0.08); border:1px solid rgba(245,166,35,0.3); border-radius:12px; padding:12px; margin-top:10px; }
+  .s4-po.show { display:block; animation:fadeUp 0.3s ease; }
+  .s4-po-title { font-size:12px; font-weight:700; color:var(--s4); margin-bottom:6px; }
+  .s4-po-row { font-size:11px; color:var(--muted); margin-bottom:3px; }
+
+  /* SEG 5 */
+  .s5-screen { background:linear-gradient(160deg,#060f14 0%,#04090d 100%); color:#fff; padding:16px; height:520px; overflow:hidden; }
+  .s5-topbar { margin-bottom:14px; }
+  .s5-topbar h3 { font-size:14px; font-weight:700; margin-bottom:2px; }
+  .s5-topbar p { font-size:11px; color:var(--muted); }
+  .s5-features { display:flex; flex-direction:column; gap:8px; }
+  .s5-feat { background:rgba(255,255,255,0.04); border:1px solid rgba(0,180,216,0.12); border-radius:12px; padding:12px; cursor:pointer; transition:all 0.2s; }
+  .s5-feat:hover, .s5-feat.active { border-color:var(--s5); background:rgba(0,180,216,0.06); }
+  .s5-feat-top { display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+  .s5-feat-icon { width:32px; height:32px; border-radius:8px; background:rgba(0,180,216,0.15); display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .s5-feat-name { font-size:13px; font-weight:600; }
+  .s5-feat-body { font-size:11px; color:var(--muted); line-height:1.6; display:none; margin-top:6px; }
+  .s5-feat.active .s5-feat-body { display:block; animation:fadeUp 0.3s ease; }
+  .s5-alert { background:rgba(229,57,53,0.1); border:1px solid rgba(229,57,53,0.3); border-radius:10px; padding:10px; margin-top:6px; }
+  .s5-alert-title { font-size:11px; font-weight:700; color:#ff5252; margin-bottom:4px; }
+  .s5-alert-body { font-size:11px; color:var(--muted); }
+  .s5-scan { background:rgba(0,180,216,0.08); border:1px solid rgba(0,180,216,0.2); border-radius:10px; padding:10px; margin-top:6px; }
+  .s5-scan-title { font-size:11px; font-weight:700; color:var(--s5l); margin-bottom:6px; }
+  .s5-scan-bar { background:rgba(255,255,255,0.06); border-radius:6px; height:20px; overflow:hidden; }
+  .s5-scan-fill { height:100%; background:linear-gradient(90deg,var(--s5),var(--s5l)); border-radius:6px; animation:scanFill 2s ease-in-out infinite alternate; }
+  @keyframes scanFill { from{width:20%} to{width:95%} }
+  .s5-scan-label { font-size:10px; color:var(--s2); margin-top:4px; }
+
+  @media(max-width:640px) {
+    nav { padding:14px 20px; }
+    .nav-tags { display:none; }
+    .hero { padding:50px 20px 40px; }
+    .tabs-section { padding:24px 16px; }
+    .demo-panel.active { flex-direction:column; }
+    .phone { width:100%; }
+    .tabs { gap:6px; }
+    .tab { padding:9px 12px; font-size:12px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Uni<span>Platform</span></div>
+  <div class="nav-tags">
+    <span class="nav-tag">5 Segments</span>
+    <span class="nav-tag">6 Apps</span>
+    <span class="nav-tag">1 Backend</span>
+  </div>
+  <div class="demo-badge">POC Demo</div>
+</nav>
+
+<section class="hero">
+  <div class="hero-label">Concept Demo — Confidential</div>
+  <h1>One platform.<br><em>Five ecosystems.</em></h1>
+  <p>A unified digital platform connecting consumers, businesses, suppliers, enterprises and professionals — all on one backend.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num" style="color:var(--s1)">6</div><div class="stat-label">Mobile Apps</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--s2)">5</div><div class="stat-label">Web Portals</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--s3)">11</div><div class="stat-label">User Types</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--s4)">1</div><div class="stat-label">Backend</div></div>
+  </div>
+</section>
+
+<section class="tabs-section">
+  <div class="tabs-label">Tap a segment to explore</div>
+  <div class="tabs">
+    <div class="tab active" style="--tab-color:var(--s1)" onclick="showSeg(1,this)"><div class="tab-dot"></div>Consumer Delivery</div>
+    <div class="tab" style="--tab-color:var(--s2)" onclick="showSeg(2,this)"><div class="tab-dot"></div>B2B Supply</div>
+    <div class="tab" style="--tab-color:var(--s3)" onclick="showSeg(3,this)"><div class="tab-dot"></div>Service Booking</div>
+    <div class="tab" style="--tab-color:var(--s4)" onclick="showSeg(4,this)"><div class="tab-dot"></div>Enterprise</div>
+    <div class="tab" style="--tab-color:var(--s5)" onclick="showSeg(5,this)"><div class="tab-dot"></div>Peer Network ✨</div>
+  </div>
+
+  <!-- SEGMENT 1 -->
+  <div class="demo-panel active" id="seg1">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone-bar"><div class="phone-notch"></div></div>
+        <div class="phone-screen">
+          <div class="s1-screen" id="s1-home">
+            <div class="s1-topbar">
+              <div class="s1-loc"><div>Deliver to</div><strong>Koramangala, BLR 📍</strong></div>
+              <div style="font-size:20px">🔔</div>
+            </div>
+            <div class="s1-search">🔍 &nbsp;Search products…</div>
+            <div class="s1-cats">
+              <div class="s1-cat active" onclick="switchCat(this)">All</div>
+              <div class="s1-cat" onclick="switchCat(this)">Medicine</div>
+              <div class="s1-cat" onclick="switchCat(this)">FMCG</div>
+              <div class="s1-cat" onclick="switchCat(this)">Grocery</div>
+            </div>
+            <div class="s1-banner">
+              <h3>Get it in 60 mins</h3>
+              <p>Order from 200+ local shops near you</p>
+            </div>
+            <div class="s1-grid">
+              <div class="s1-item" onclick="addToCart(this,'₹38')">
+                <div class="s1-item-emoji">💊</div>
+                <div class="s1-item-name">Paracetamol 500mg</div>
+                <div class="s1-item-price">₹38 / strip</div>
+              </div>
+              <div class="s1-item" onclick="addToCart(this,'₹85')">
+                <div class="s1-item-emoji">🧴</div>
+                <div class="s1-item-name">Antiseptic Lotion</div>
+                <div class="s1-item-price">₹85 / bottle</div>
+              </div>
+              <div class="s1-item" onclick="addToCart(this,'₹799')">
+                <div class="s1-item-emoji">🩺</div>
+                <div class="s1-item-name">BP Monitor</div>
+                <div class="s1-item-price">₹799 / unit</div>
+              </div>
+              <div class="s1-item" onclick="addToCart(this,'₹120')">
+                <div class="s1-item-emoji">🧪</div>
+                <div class="s1-item-name">Sugar Test Strips</div>
+                <div class="s1-item-price">₹120 / pack</div>
+              </div>
+            </div>
+            <div class="s1-btn" id="s1-order-btn" onclick="placeOrder()">🛒 Add items &amp; Order</div>
+          </div>
+          <div class="track-overlay" id="s1-track">
+            <div class="track-back" onclick="document.getElementById('s1-track').classList.remove('show');document.getElementById('s1-order-btn').textContent='🛒 Add items & Order';document.getElementById('s1-order-btn').style.background='var(--s1)';document.querySelectorAll('.s1-item').forEach(i=>i.classList.remove('picked'))">← Back</div>
+            <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Order Placed! ✅</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">Order #UP-2847 · Arriving soon</div>
+            <div class="track-map">
+              <div class="track-road"></div>
+              <div class="track-agent">🛵</div>
+              <div class="track-dest">🏠</div>
+            </div>
+            <div class="track-info">
+              <div class="track-status">🟢 Agent on the way</div>
+              <div class="track-eta">ETA <strong>24 mins</strong> — Rahul is 2.4km away</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="segment-info" style="--active-color:var(--s1)">
+      <div class="seg-number">Segment 01</div>
+      <div class="seg-title">Consumer Delivery App</div>
+      <div class="seg-desc">End users order products from local shops and get them delivered home in under 60 minutes with live GPS tracking.</div>
+      <div class="feature-list">
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📱</div><div class="feat-text"><strong>OTP Login & Onboarding</strong><span>Phone-based login, no passwords</span></div></div>
+        <div class="feature-item active-feature" onclick="highlight(this)"><div class="feat-icon">🛒</div><div class="feat-text"><strong>Browse, Cart & Checkout</strong><span>Tap products above → then order</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">🗺️</div><div class="feat-text"><strong>Live GPS Tracking</strong><span>Real-time agent location on map</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">💳</div><div class="feat-text"><strong>UPI / Card / COD</strong><span>All modes via Razorpay</span></div></div>
+      </div>
+      <div class="user-types">
+        <span class="user-chip">👤 Consumer</span>
+        <span class="user-chip">🏪 Shop Owner</span>
+        <span class="user-chip">🛵 Delivery Agent</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEGMENT 2 -->
+  <div class="demo-panel" id="seg2">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone-bar"><div class="phone-notch"></div></div>
+        <div class="phone-screen">
+          <div class="s2-screen">
+            <div class="s2-topbar">
+              <h3>B2B Marketplace</h3>
+              <div class="s2-badge">VERIFIED</div>
+            </div>
+            <div class="s2-search">🔍 &nbsp;Search suppliers or products…</div>
+            <div class="s2-supplier" id="s2-s1" onclick="selectSupplier('s2-s1')">
+              <div class="s2-sup-top">
+                <div class="s2-sup-name">MedLine Distributors</div>
+                <div class="s2-sup-rating">⭐ 4.8 (320)</div>
+              </div>
+              <div class="s2-sup-items">
+                <span class="s2-tag">Pharma</span><span class="s2-tag">OTC Drugs</span><span class="s2-tag">Surgical</span>
+              </div>
+              <div class="s2-price-row">
+                <div class="s2-price-item"><div class="qty">50 units</div><div class="price">₹32/pc</div></div>
+                <div class="s2-price-item"><div class="qty">200 units</div><div class="price">₹28/pc</div></div>
+                <div class="s2-price-item"><div class="qty">500 units</div><div class="price">₹24/pc</div></div>
+              </div>
+            </div>
+            <div class="s2-supplier" id="s2-s2" onclick="selectSupplier('s2-s2')">
+              <div class="s2-sup-top">
+                <div class="s2-sup-name">SunPharma Wholesale</div>
+                <div class="s2-sup-rating">⭐ 4.6 (180)</div>
+              </div>
+              <div class="s2-sup-items">
+                <span class="s2-tag">Branded</span><span class="s2-tag">Generic</span>
+              </div>
+              <div class="s2-price-row">
+                <div class="s2-price-item"><div class="qty">50 units</div><div class="price">₹35/pc</div></div>
+                <div class="s2-price-item"><div class="qty">200 units</div><div class="price">₹30/pc</div></div>
+                <div class="s2-price-item"><div class="qty">500 units</div><div class="price">₹25/pc</div></div>
+              </div>
+            </div>
+            <div class="s2-order-btn" onclick="placeB2BOrder()">Place Bulk Order →</div>
+            <div class="s2-invoice" id="s2-invoice">
+              <div class="s2-inv-title">📄 Invoice Generated Instantly</div>
+              <div class="s2-inv-row"><span>Supplier</span><span>MedLine Distributors</span></div>
+              <div class="s2-inv-row"><span>Qty</span><span>200 units</span></div>
+              <div class="s2-inv-row"><span>Rate</span><span>₹28/pc</span></div>
+              <div class="s2-inv-row"><span>GST 12%</span><span>₹672</span></div>
+              <div class="s2-inv-total"><span>Total</span><span>₹6,272</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="segment-info" style="--active-color:var(--s2)">
+      <div class="seg-number">Segment 02</div>
+      <div class="seg-title">B2B Supply Marketplace</div>
+      <div class="seg-desc">Small business owners order stock digitally from verified suppliers. Live pricing, bulk orders, instant GST invoices — no phone calls, no paper.</div>
+      <div class="feature-list">
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">🏭</div><div class="feat-text"><strong>Supplier Discovery</strong><span>Verified suppliers with ratings & live stock</span></div></div>
+        <div class="feature-item active-feature" onclick="highlight(this)"><div class="feat-icon">💰</div><div class="feat-text"><strong>Live Bulk Pricing</strong><span>Tap a supplier → select qty → order</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📄</div><div class="feat-text"><strong>Auto GST Invoice</strong><span>Digital invoice generated on order</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📊</div><div class="feat-text"><strong>Sales Analytics</strong><span>Spend, orders, supplier scorecards</span></div></div>
+      </div>
+      <div class="user-types">
+        <span class="user-chip">🏪 Business Owner</span>
+        <span class="user-chip">🏭 Supplier</span>
+        <span class="user-chip">👔 Sales Team</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEGMENT 3 -->
+  <div class="demo-panel" id="seg3">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone-bar"><div class="phone-notch"></div></div>
+        <div class="phone-screen">
+          <div class="s3-screen">
+            <div class="s3-topbar">
+              <h3>Book a Professional</h3>
+              <p>In-person or video consultation</p>
+            </div>
+            <div class="s3-cats">
+              <div class="s3-cat active" onclick="switchS3Cat(this)">All</div>
+              <div class="s3-cat" onclick="switchS3Cat(this)">Doctor</div>
+              <div class="s3-cat" onclick="switchS3Cat(this)">Lab Test</div>
+              <div class="s3-cat" onclick="switchS3Cat(this)">Consultant</div>
+            </div>
+            <div class="s3-prof" id="s3-p1" onclick="selectProf('s3-p1','Dr. Ramesh Kumar')">
+              <div class="s3-avatar">👨‍⚕️</div>
+              <div>
+                <div class="s3-prof-name">Dr. Ramesh Kumar</div>
+                <div class="s3-prof-spec">General Physician · 12 yrs</div>
+                <div class="s3-prof-meta">
+                  <span class="s3-meta avail">● Today</span>
+                  <span class="s3-meta rating">⭐ 4.9</span>
+                  <span class="s3-meta" style="color:var(--muted)">📹 Video</span>
+                </div>
+              </div>
+            </div>
+            <div class="s3-prof" id="s3-p2" onclick="selectProf('s3-p2','Dr. Priya Nair')">
+              <div class="s3-avatar">👩‍⚕️</div>
+              <div>
+                <div class="s3-prof-name">Dr. Priya Nair</div>
+                <div class="s3-prof-spec">Dermatologist · 8 yrs</div>
+                <div class="s3-prof-meta">
+                  <span class="s3-meta avail">● Tomorrow</span>
+                  <span class="s3-meta rating">⭐ 4.7</span>
+                </div>
+              </div>
+            </div>
+            <div class="s3-slot-panel" id="s3-slots">
+              <div class="s3-slot-title" id="s3-slot-label">Select slot</div>
+              <div class="s3-slots">
+                <div class="s3-slot" onclick="bookSlot(this)">9:00 AM</div>
+                <div class="s3-slot" onclick="bookSlot(this)">10:30 AM</div>
+                <div class="s3-slot" onclick="bookSlot(this)">2:00 PM</div>
+                <div class="s3-slot" onclick="bookSlot(this)">4:30 PM</div>
+              </div>
+              <div class="s3-confirm" id="s3-confirm-btn" onclick="confirmBooking()">Confirm Booking →</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="segment-info" style="--active-color:var(--s3)">
+      <div class="seg-number">Segment 03</div>
+      <div class="seg-title">Service Booking Platform</div>
+      <div class="seg-desc">Consumers book appointments with verified professionals — in-person or video call. Digital records stored forever in one place.</div>
+      <div class="feature-list">
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">🔍</div><div class="feat-text"><strong>Search by Specialty</strong><span>Filter by type, location, availability</span></div></div>
+        <div class="feature-item active-feature" onclick="highlight(this)"><div class="feat-icon">📅</div><div class="feat-text"><strong>Slot Booking</strong><span>Tap a doctor above to pick a slot</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📹</div><div class="feat-text"><strong>In-app Video Call</strong><span>Encrypted — no third-party app needed</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📋</div><div class="feat-text"><strong>Digital Records</strong><span>Prescriptions & reports stored forever</span></div></div>
+      </div>
+      <div class="user-types">
+        <span class="user-chip">👤 Consumer</span>
+        <span class="user-chip">👨‍⚕️ Professional</span>
+        <span class="user-chip">🏥 Institution</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEGMENT 4 -->
+  <div class="demo-panel" id="seg4">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone-bar"><div class="phone-notch"></div></div>
+        <div class="phone-screen">
+          <div class="s4-screen">
+            <div class="s4-topbar">
+              <h3>Procurement Portal</h3>
+              <div class="s4-new-btn">+ New Requirement</div>
+            </div>
+            <div class="s4-req">
+              <div class="s4-req-top">
+                <div class="s4-req-title">Paracetamol API — 500kg</div>
+                <div class="s4-status">OPEN</div>
+              </div>
+              <div class="s4-req-info">Posted 2h ago · 3 bids received · Deadline: 6h</div>
+              <div class="s4-bids">
+                <div class="s4-bid" id="s4-b1" onclick="selectBid('s4-b1')">
+                  <div class="s4-bid-name">AlphaChem</div>
+                  <div class="s4-bid-price">₹4,20,000</div>
+                  <div class="s4-bid-cert">✓ GMP</div>
+                </div>
+                <div class="s4-bid" id="s4-b2" onclick="selectBid('s4-b2')">
+                  <div class="s4-bid-name">BetaPharm</div>
+                  <div class="s4-bid-price">₹3,95,000</div>
+                  <div class="s4-bid-cert">✓ ISO 9001</div>
+                </div>
+                <div class="s4-bid" id="s4-b3" onclick="selectBid('s4-b3')">
+                  <div class="s4-bid-name">GammaSyn</div>
+                  <div class="s4-bid-price">₹4,05,000</div>
+                  <div class="s4-bid-cert">✓ WHO-GMP</div>
+                </div>
+              </div>
+              <div class="s4-select-btn" id="s4-select-btn" onclick="raisePO()">Raise Purchase Order →</div>
+              <div class="s4-po" id="s4-po">
+                <div class="s4-po-title">📋 Purchase Order Raised</div>
+                <div class="s4-po-row">PO #ENT-2024-0847 · BetaPharm Ltd</div>
+                <div class="s4-po-row">Value: ₹3,95,000 · Delivery: 7 days</div>
+                <div class="s4-po-row" style="color:var(--s2);margin-top:4px;">✓ All documents saved to vault</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="segment-info" style="--active-color:var(--s4)">
+      <div class="seg-number">Segment 04</div>
+      <div class="seg-title">Enterprise Procurement</div>
+      <div class="seg-desc">Large enterprises post requirements, receive digital bids from verified suppliers, compare on one screen and raise purchase orders — in minutes not days.</div>
+      <div class="feature-list">
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📢</div><div class="feat-text"><strong>Post Requirements</strong><span>Enterprises post specs, suppliers bid digitally</span></div></div>
+        <div class="feature-item active-feature" onclick="highlight(this)"><div class="feat-icon">⚖️</div><div class="feat-text"><strong>Bid Comparison</strong><span>Tap a bid above, then raise PO instantly</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📋</div><div class="feat-text"><strong>Digital PO & Vault</strong><span>All certs & invoices stored securely</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📈</div><div class="feat-text"><strong>Procurement Analytics</strong><span>Spend analysis & supplier scorecards</span></div></div>
+      </div>
+      <div class="user-types">
+        <span class="user-chip">🏢 Enterprise Buyer</span>
+        <span class="user-chip">🏭 Verified Supplier</span>
+        <span class="user-chip">🔬 Compliance Team</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEGMENT 5 -->
+  <div class="demo-panel" id="seg5">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone-bar"><div class="phone-notch"></div></div>
+        <div class="phone-screen">
+          <div class="s5-screen">
+            <div class="s5-topbar">
+              <h3>Peer Business Network</h3>
+              <p>148 businesses connected in your city</p>
+            </div>
+            <div class="s5-features">
+              <div class="s5-feat active" onclick="toggleFeat(this)">
+                <div class="s5-feat-top"><div class="s5-feat-icon">⏰</div><div class="s5-feat-name">Expiry / Surplus Alert</div></div>
+                <div class="s5-feat-body">
+                  <div class="s5-alert">
+                    <div class="s5-alert-title">🚨 Surplus Alert — Nearby</div>
+                    <div class="s5-alert-body">MedStore Plus (0.8km) has 200 strips of Cough Syrup expiring in 18 days — offering at 40% off. Trade directly, no middleman.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="s5-feat" onclick="toggleFeat(this)">
+                <div class="s5-feat-top"><div class="s5-feat-icon">🔍</div><div class="s5-feat-name">Rare Item Search</div></div>
+                <div class="s5-feat-body">Customer asked for something you don't have? Search the entire city network in seconds — see who has it, their location and quantity. Share or refer, earn trust.</div>
+              </div>
+              <div class="s5-feat" onclick="toggleFeat(this)">
+                <div class="s5-feat-top"><div class="s5-feat-icon">🚨</div><div class="s5-feat-name">Fake Product Alert</div></div>
+                <div class="s5-feat-body">
+                  <div class="s5-alert">
+                    <div class="s5-alert-title">⚠️ Counterfeit Alert — City Wide</div>
+                    <div class="s5-alert-body">Batch #PCM-4421 from Sunrise Pharma flagged by 3 businesses as counterfeit. Avoid this batch and report to supplier immediately.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="s5-feat" onclick="toggleFeat(this)">
+                <div class="s5-feat-top"><div class="s5-feat-icon">📱</div><div class="s5-feat-name">Authenticity Scan</div></div>
+                <div class="s5-feat-body">
+                  <div class="s5-scan">
+                    <div class="s5-scan-title">Scanning barcode…</div>
+                    <div class="s5-scan-bar"><div class="s5-scan-fill"></div></div>
+                    <div class="s5-scan-label">✅ Verified — Genuine product, valid expiry</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="segment-info" style="--active-color:var(--s5)">
+      <div class="seg-number">Segment 05 ✨</div>
+      <div class="seg-title">Peer Business Network</div>
+      <div class="seg-desc">The unique feature no competitor has. Businesses in the same sector help each other — surplus alerts, rare item search, fake product warnings, barcode scan verification.</div>
+      <div class="feature-list">
+        <div class="feature-item active-feature" onclick="highlight(this)"><div class="feat-icon">⏰</div><div class="feat-text"><strong>Expiry / Surplus Alerts</strong><span>Auto-match excess stock to nearby businesses</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">🔍</div><div class="feat-text"><strong>Rare Item Search</strong><span>Find anything across city network instantly</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">🚨</div><div class="feat-text"><strong>Fake Product Alert</strong><span>City-wide counterfeit warnings in real-time</span></div></div>
+        <div class="feature-item" onclick="highlight(this)"><div class="feat-icon">📱</div><div class="feat-text"><strong>Barcode Authenticity</strong><span>Verify any product before accepting stock</span></div></div>
+      </div>
+      <div class="user-types">
+        <span class="user-chip">🏪 Business Owners</span>
+        <span class="user-chip">🌐 City Network</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  function showSeg(n, el) {
+    document.querySelectorAll('.demo-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('seg'+n).classList.add('active');
+    el.classList.add('active');
+  }
+  function highlight(el) {
+    el.closest('.feature-list').querySelectorAll('.feature-item').forEach(f => f.classList.remove('active-feature'));
+    el.classList.add('active-feature');
+  }
+  function switchCat(el) {
+    el.closest('.s1-cats').querySelectorAll('.s1-cat').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+  function addToCart(el, price) {
+    el.classList.toggle('picked');
+    var picked = document.querySelectorAll('.s1-item.picked').length;
+    var btn = document.getElementById('s1-order-btn');
+    if (picked > 0) {
+      btn.textContent = '🛒 Checkout & Pay (' + picked + ' items)';
+    } else {
+      btn.textContent = '🛒 Add items & Order';
+    }
+  }
+  function placeOrder() {
+    var picked = document.querySelectorAll('.s1-item.picked').length;
+    if (picked === 0) { 
+      document.getElementById('s1-order-btn').textContent = '👆 Tap products first!';
+      setTimeout(() => document.getElementById('s1-order-btn').textContent = '🛒 Add items & Order', 1500);
+      return; 
+    }
+    var btn = document.getElementById('s1-order-btn');
+    btn.textContent = '⏳ Processing payment…';
+    btn.style.background = '#555';
+    setTimeout(() => document.getElementById('s1-track').classList.add('show'), 1200);
+  }
+  function selectSupplier(id) {
+    document.querySelectorAll('.s2-supplier').forEach(s => s.classList.remove('selected'));
+    document.getElementById(id).classList.add('selected');
+  }
+  function placeB2BOrder() {
+    document.getElementById('s2-invoice').classList.add('show');
+  }
+  function switchS3Cat(el) {
+    el.closest('.s3-cats').querySelectorAll('.s3-cat').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+  function selectProf(id, name) {
+    document.querySelectorAll('.s3-prof').forEach(p => p.classList.remove('selected'));
+    document.getElementById(id).classList.add('selected');
+    document.getElementById('s3-slot-label').textContent = 'Pick slot — ' + name;
+    document.getElementById('s3-slots').classList.add('show');
+    document.querySelectorAll('.s3-slot').forEach(s => s.classList.remove('booked'));
+    document.getElementById('s3-confirm-btn').textContent = 'Confirm Booking →';
+    document.getElementById('s3-confirm-btn').style.background = 'var(--s3)';
+  }
+  function bookSlot(el) {
+    el.closest('.s3-slots').querySelectorAll('.s3-slot').forEach(s => s.classList.remove('booked'));
+    el.classList.add('booked');
+  }
+  function confirmBooking() {
+    var btn = document.getElementById('s3-confirm-btn');
+    btn.textContent = '✅ Booking Confirmed!';
+    btn.style.background = 'var(--s2)';
+    btn.style.color = '#000';
+  }
+  function selectBid(id) {
+    document.querySelectorAll('.s4-bid').forEach(b => b.classList.remove('selected'));
+    document.getElementById(id).classList.add('selected');
+    document.getElementById('s4-select-btn').classList.add('show');
+  }
+  function raisePO() {
+    document.getElementById('s4-po').classList.add('show');
+    var btn = document.getElementById('s4-select-btn');
+    btn.textContent = '✅ PO Raised Successfully';
+    btn.style.background = 'var(--s2)';
+    btn.style.color = '#000';
+  }
+  function toggleFeat(el) {
+    var wasActive = el.classList.contains('active');
+    el.closest('.s5-features').querySelectorAll('.s5-feat').forEach(f => f.classList.remove('active'));
+    if (!wasActive) el.classList.add('active');
+  }
+</script>
+</body>
+</html>
